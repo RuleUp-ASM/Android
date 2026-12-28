@@ -64,6 +64,8 @@ data class TodayResultResponse(
     val pendingReason: String? = null,
     @SerialName("evidenceSummary")
     val evidenceSummary: String? = null,
+    @SerialName("dailyProgress")
+    val dailyProgress: DailyProgressResponse? = null,
 )
 
 internal fun TodayResultResponse.toDomain(): TodayResult =
@@ -94,6 +96,7 @@ internal fun TodayResultResponse.toDomain(): TodayResult =
             },
         pendingReason = PendingReason.fromValue(pendingReason),
         evidenceSummary = evidenceSummary?.takeIf { it.isNotBlank() },
+        dailyProgress = dailyProgress?.toDomain(),
     )
 
 // 판정 결과 확인 (POST /verifications/{verificationId}/ack)

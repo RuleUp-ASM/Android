@@ -393,6 +393,66 @@ class VerificationDtoSerializationTest {
     }
 
     @Test
+    fun `홈 진행률과 오늘 인증 응답의 dailyProgress 를 읽고 모르는 단위는 비운다`() {
+        val progressPayload =
+            """
+            {
+              "asOf": "2026-10-06T13:30:00+09:00",
+              "challenges": [
+                {
+                  "challengeId": "c-steps",
+                  "title": "하루 1만 보 걷기",
+                  "progressRate": 50.0,
+                  "todayTarget": true,
+                  "todayStatus": "IN_PROGRESS",
+                  "dailyProgress": {
+                    "metric": "STEPS",
+                    "unit": "STEP",
+                    "goalType": "AT_LEAST",
+                    "current": 5000,
+                    "target": 10000,
+                    "rate": 50,
+                    "measuredAt": "2026-10-06T13:30:00+09:00"
+                  }
+                },
+                {
+                  "challengeId": "c-unknown",
+                  "title": "새 단위 루틴",
+                  "dailyProgress": { "metric": "FUTURE", "unit": "UNKNOWN_UNIT", "target": 10 }
+                }
+              ]
+            }
+            """.trimIndent()
+        val todayPayload =
+            """
+            {
+              "date": "2026-10-06",
+              "status": "IN_PROGRESS",
+              "dailyProgress": {
+                "metric": "USAGE_TIME",
+                "unit": "MINUTE",
+                "goalType": "AT_MOST",
+                "current": 38,
+                "target": 60,
+                "rate": 63
+              }
+            }
+            """.trimIndent()
+
+        val challenges = json.decodeFromString<ProgressResponse>(progressPayload).toDomain().challenges
+        val today = json.decodeFromString<TodayResultResponse>(todayPayload).toDomain()
+
+        val steps = challenges[0].dailyProgress
+        assertEquals(5000, steps?.current)
+        assertEquals(10000, steps?.target)
+        assertEquals(50, steps?.rate)
+        assertNull(challenges[1].dailyProgress)
+        assertEquals(38, today.dailyProgress?.current)
+        assertEquals(60, today.dailyProgress?.target)
+        assertEquals(0.63, today.evidenceProgress)
+    }
+
+    @Test
     fun `카카오 장소 검색 응답은 좌표 없는 항목을 거르고 매핑된다`() {
         val payload =
             """

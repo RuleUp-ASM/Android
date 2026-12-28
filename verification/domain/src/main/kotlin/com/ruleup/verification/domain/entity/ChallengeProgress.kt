@@ -26,6 +26,7 @@ data class ChallengeProgress(
     // 모르는 값이면 null
     val todayStatus: TodayStatus?,
     val lastSyncedAt: String?,
+    val dailyProgress: DailyProgress? = null,
 ) {
     /** 신호가 끊긴 것으로 볼 만큼 sync 가 밀렸는가. */
     fun signalStale(now: Instant): Boolean {
