@@ -2,6 +2,7 @@ package com.ruleup.home.presentation
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.ruleup.challenge.domain.entity.TrendingChallenge
@@ -18,6 +19,11 @@ import com.ruleup.observability.domain.test.testObservability
 import com.ruleup.profile.domain.entity.CalendarDayItem
 import com.ruleup.profile.domain.entity.DayItemStatus
 import com.ruleup.ui.helper.LocalObservability
+import com.ruleup.verification.domain.entity.DailyGoalType
+import com.ruleup.verification.domain.entity.DailyMetric
+import com.ruleup.verification.domain.entity.DailyProgress
+import com.ruleup.verification.domain.entity.DailyUnit
+import com.ruleup.verification.domain.entity.TodayStatus
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -187,6 +193,65 @@ class HomeContentTest {
         compose.onNodeWithText("이날은 판정할 루틴이 없었어요").assertExists()
     }
 
+    @Test
+    fun `오늘 쌓이는 수치가 있으면 매일 루틴과 주 N회 루틴 모두 수치를 우선 보여 준다`() {
+        val steps = DailyProgress(DailyMetric.STEPS, DailyUnit.STEP, DailyGoalType.AT_LEAST, 5000, 10000, 50)
+        val reading = DailyProgress(DailyMetric.USAGE_TIME, DailyUnit.MINUTE, DailyGoalType.AT_LEAST, 3, 20, 15)
+        render(
+            state(
+                card(
+                    id = "walk",
+                    title = "하루 1만 보 걷기",
+                    weeklyCount = 7,
+                    todayStatus = TodayStatus.IN_PROGRESS,
+                    dailyProgress = steps,
+                ),
+                card(
+                    id = "read",
+                    title = "자기 전 독서 20분",
+                    weeklyCount = 2,
+                    progress = 0.4f,
+                    todayStatus = TodayStatus.IN_PROGRESS,
+                    dailyProgress = reading,
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("5,000/10,000보").assertExists()
+        compose.onNodeWithText("3/20분").assertExists()
+        compose.onNodeWithText("진행 40%").assertDoesNotExist()
+    }
+
+    @Test
+    fun `완료와 실패 위험은 매일 루틴과 주 N회 루틴 모두 수치보다 먼저 보여 준다`() {
+        val steps = DailyProgress(DailyMetric.STEPS, DailyUnit.STEP, DailyGoalType.AT_LEAST, 10000, 10000, 100)
+        val exceeded = DailyProgress(DailyMetric.USAGE_TIME, DailyUnit.MINUTE, DailyGoalType.AT_MOST, 75, 60, 100)
+        render(
+            state(
+                card(
+                    id = "done",
+                    title = "아침 기상",
+                    weeklyCount = 7,
+                    todayStatus = TodayStatus.DONE,
+                    dailyProgress = steps,
+                ),
+                card(
+                    id = "warn",
+                    title = "주간 폰 줄이기",
+                    weeklyCount = 3,
+                    progress = 0.5f,
+                    todayStatus = TodayStatus.FAIL_EXPECTED,
+                    dailyProgress = exceeded,
+                ),
+            ),
+        )
+
+        compose.onNodeWithContentDescription("오늘 완료").assertExists()
+        compose.onNodeWithText("10,000/10,000보").assertDoesNotExist()
+        compose.onNodeWithText("실패 위험").assertExists()
+        compose.onNodeWithText("75/60분").assertDoesNotExist()
+    }
+
     private fun dayItem(
         id: String,
         title: String,
@@ -200,17 +265,21 @@ class HomeContentTest {
         title: String = "챌린지 $id",
         todayTarget: Boolean = true,
         weeklyCount: Int? = 7,
+        progress: Float = 0f,
+        todayStatus: TodayStatus? = null,
+        dailyProgress: DailyProgress? = null,
     ) = HomeChallengeUi(
         challengeId = id,
         title = title,
         subtitle = "진행중 · 솔로",
-        progress = 0f,
+        progress = progress,
         todayTarget = todayTarget,
         category = null,
         weeklyCount = weeklyCount,
-        todayStatus = null,
+        todayStatus = todayStatus,
         imageUrl = null,
         active = true,
+        dailyProgress = dailyProgress,
     )
 
     private fun render(

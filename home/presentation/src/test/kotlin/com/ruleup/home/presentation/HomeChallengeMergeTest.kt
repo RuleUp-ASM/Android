@@ -9,10 +9,15 @@ import com.ruleup.challenge.domain.entity.MyChallengeSummary
 import com.ruleup.challenge.domain.entity.OwnerType
 import com.ruleup.domain.entity.category.Category
 import com.ruleup.verification.domain.entity.ChallengeProgress
+import com.ruleup.verification.domain.entity.DailyGoalType
+import com.ruleup.verification.domain.entity.DailyMetric
+import com.ruleup.verification.domain.entity.DailyProgress
+import com.ruleup.verification.domain.entity.DailyUnit
 import com.ruleup.verification.domain.entity.ProgressSnapshot
 import com.ruleup.verification.domain.entity.TodayStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** 홈 카드 병합. */
@@ -116,6 +121,23 @@ class HomeChallengeMergeTest {
         assertTrue(!subtitle.contains("솔로") && !subtitle.contains("함께"), subtitle)
     }
 
+    @Test
+    fun `진행 중인 챌린지만 오늘 하루 진행 수치를 홈 카드로 옮긴다`() {
+        val daily = DailyProgress(DailyMetric.STEPS, DailyUnit.STEP, DailyGoalType.AT_LEAST, 5000, 10000, 50)
+        val active = myChallenge("active")
+        val upcoming = myChallenge("upcoming").copy(status = ChallengeStatus.UPCOMING)
+
+        val merged =
+            mergeHomeChallenges(
+                myChallenges = listOf(active, upcoming),
+                progress = snapshot(progress("active", dailyProgress = daily), progress("upcoming", dailyProgress = daily)),
+                locals = emptyList(),
+            )
+
+        assertEquals(daily, merged.first { it.challengeId == "active" }.dailyProgress)
+        assertNull(merged.first { it.challengeId == "upcoming" }.dailyProgress)
+    }
+
     private fun myChallenge(id: String) =
         MyChallenge(
             challengeId = id,
@@ -152,6 +174,7 @@ class HomeChallengeMergeTest {
         progressRate: Double = 40.0,
         successDays: Int = 4,
         participationType: String? = ChallengeMode.SOLO.value,
+        dailyProgress: DailyProgress? = null,
     ) = ChallengeProgress(
         challengeId = id,
         title = "아침 6시 기상",
@@ -165,6 +188,7 @@ class HomeChallengeMergeTest {
         todayTarget = true,
         todayStatus = TodayStatus.IN_PROGRESS,
         lastSyncedAt = null,
+        dailyProgress = dailyProgress,
     )
 
     private fun snapshot(vararg items: ChallengeProgress) = ProgressSnapshot(asOf = "2026-09-01T00:00:00Z", challenges = items.toList())

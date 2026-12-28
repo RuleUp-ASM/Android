@@ -33,6 +33,8 @@ data class ChallengeProgressResponse(
     val todayTarget: Boolean? = null,
     @SerialName("todayStatus")
     val todayStatus: String? = null,
+    @SerialName("dailyProgress")
+    val dailyProgress: DailyProgressResponse? = null,
     @SerialName("lastSyncedAt")
     val lastSyncedAt: String? = null,
 )
@@ -59,6 +61,7 @@ internal fun ChallengeProgressResponse.toDomain(): ChallengeProgress =
         todayTarget = todayTarget ?: false,
         todayStatus = TodayStatus.fromValue(todayStatus),
         lastSyncedAt = lastSyncedAt,
+        dailyProgress = dailyProgress?.toDomain(),
     )
 
 internal fun ProgressResponse.toDomain(): ProgressSnapshot =

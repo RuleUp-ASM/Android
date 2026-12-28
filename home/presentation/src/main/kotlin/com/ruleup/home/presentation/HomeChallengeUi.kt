@@ -6,6 +6,7 @@ import com.ruleup.challenge.domain.entity.MyChallenge
 import com.ruleup.challenge.domain.entity.MyChallengeSummary
 import com.ruleup.domain.entity.category.Category
 import com.ruleup.verification.domain.entity.ChallengeProgress
+import com.ruleup.verification.domain.entity.DailyProgress
 import com.ruleup.verification.domain.entity.ProgressSnapshot
 import com.ruleup.verification.domain.entity.TodayStatus
 
@@ -25,6 +26,8 @@ data class HomeChallengeUi(
     val imageUrl: String?,
     // 시작 전·강퇴가 아니라 지금 인증할 수 있는 방인가.
     val active: Boolean,
+    // 오늘 하루 누적 진행률. 쌓이는 양이 없는 루틴·비대상일·셋업 전이면 null.
+    val dailyProgress: DailyProgress? = null,
 )
 
 /**
@@ -72,17 +75,19 @@ private fun MyChallenge.toHomeUi(progress: ChallengeProgress?): HomeChallengeUi 
             else -> "${progress.successDays}일째"
         }
     val groupPart = if (mode.isGroup) "함께" else "솔로"
+    val isActive = !isUpcoming && leftType == null
     return HomeChallengeUi(
         challengeId = challengeId,
         title = title,
         subtitle = listOf(dayPart, groupPart).joinToString(" · "),
         progress = progress?.let { (it.progressRate / 100.0).toFloat().coerceIn(0f, 1f) } ?: 0f,
-        todayTarget = !isUpcoming && leftType == null && progress?.todayTarget == true,
+        todayTarget = isActive && progress?.todayTarget == true,
         category = category,
         weeklyCount = weeklyCount,
         todayStatus = progress?.todayStatus,
         imageUrl = imageUrl,
-        active = !isUpcoming && leftType == null,
+        active = isActive,
+        dailyProgress = progress?.dailyProgress?.takeIf { isActive },
     )
 }
 
@@ -100,17 +105,19 @@ private fun ChallengeProgress.toHomeUi(): HomeChallengeUi {
             ChallengeMode.SOLO.value -> "솔로"
             else -> null
         }
+    val isActive = status == "ACTIVE"
     return HomeChallengeUi(
         challengeId = challengeId,
         title = title,
         subtitle = listOfNotNull(dayPart, groupPart).joinToString(" · "),
         progress = (progressRate / 100.0).toFloat().coerceIn(0f, 1f),
-        todayTarget = status == "ACTIVE" && todayTarget,
+        todayTarget = isActive && todayTarget,
         category = category,
         weeklyCount = null,
         todayStatus = todayStatus,
         imageUrl = null,
-        active = status == "ACTIVE",
+        active = isActive,
+        dailyProgress = dailyProgress?.takeIf { isActive },
     )
 }
 

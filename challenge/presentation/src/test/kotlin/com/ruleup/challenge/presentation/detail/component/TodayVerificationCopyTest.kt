@@ -1,5 +1,9 @@
 package com.ruleup.challenge.presentation.detail.component
 
+import com.ruleup.verification.domain.entity.DailyGoalType
+import com.ruleup.verification.domain.entity.DailyMetric
+import com.ruleup.verification.domain.entity.DailyProgress
+import com.ruleup.verification.domain.entity.DailyUnit
 import com.ruleup.verification.domain.entity.FailureReason
 import com.ruleup.verification.domain.entity.PendingReason
 import com.ruleup.verification.domain.entity.TodayResult
@@ -139,5 +143,27 @@ class TodayVerificationCopyTest {
     @Test
     fun `마감 시각을 못 읽으면 날짜를 지어내지 않는다`() {
         assertNull(appealDeadlineLabel("nonsense", LocalDate.of(2026, 7, 26)))
+    }
+
+    @Test
+    fun `진행 중인 오늘 인증 카드는 판정 요약이 비어 있어도 dailyProgress 로 수치를 보여 준다`() {
+        val steps = DailyProgress(DailyMetric.STEPS, DailyUnit.STEP, DailyGoalType.AT_LEAST, 3120, 6000, 52)
+        val today =
+            TodayResult(
+                date = "2026-10-06",
+                verificationId = null,
+                status = TodayResultStatus.IN_PROGRESS,
+                window = null,
+                confirmedAt = null,
+                failureReason = null,
+                streak = null,
+                unacknowledged = null,
+                appeal = null,
+                evidenceSummary = null,
+                dailyProgress = steps,
+            )
+
+        assertEquals("걸음 3,120 / 목표 6,000", todayEvidence(TodayResultStatus.IN_PROGRESS, today))
+        assertNull(todayEvidence(TodayResultStatus.NOT_TARGET, today))
     }
 }
