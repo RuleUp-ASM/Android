@@ -34,8 +34,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,6 +65,7 @@ import com.ruleup.profile.domain.entity.CalendarDayStatus
 import com.ruleup.tti.presentation.TtiScreenEffect
 import com.ruleup.tti.presentation.rememberTtiLargeContent
 import com.ruleup.tti.presentation.ttiContentDrawn
+import com.ruleup.verification.domain.entity.DailyProgress
 import com.ruleup.verification.domain.entity.TodayStatus
 import java.time.LocalDate
 import java.time.LocalTime
@@ -895,13 +898,17 @@ private fun RoutineTrailing(card: HomeChallengeUi) {
                     modifier = Modifier.size(14.dp),
                 )
             }
+        card.todayStatus == TodayStatus.FAILED ->
+            Text(text = "실패", color = RuleUpTheme.colors.danger, style = RuleUpTheme.typography.smallBold)
+        card.todayStatus == TodayStatus.FAIL_EXPECTED ->
+            Text(text = "실패 위험", color = RuleUpTheme.colors.warning, style = RuleUpTheme.typography.smallBold)
+        card.todayStatus != TodayStatus.NOT_TARGET && card.dailyProgress != null ->
+            DailyProgressText(progress = card.dailyProgress)
         card.isDaily -> {
             val (label, color) =
                 when (card.todayStatus) {
-                    TodayStatus.FAILED -> "실패" to RuleUpTheme.colors.danger
-                    TodayStatus.FAIL_EXPECTED -> "실패 위험" to RuleUpTheme.colors.warning
                     TodayStatus.NOT_TARGET -> "쉬는 날" to RuleUpTheme.colors.textMuted
-                    TodayStatus.IN_PROGRESS, TodayStatus.DONE, null -> "진행 중" to RuleUpTheme.colors.brand
+                    else -> "진행 중" to RuleUpTheme.colors.brand
                 }
             Text(text = label, color = color, style = RuleUpTheme.typography.smallBold)
         }
@@ -914,6 +921,29 @@ private fun RoutineTrailing(card: HomeChallengeUi) {
                 textAlign = TextAlign.End,
             )
     }
+}
+
+/** 오늘 하루 진행 수치(Figma 1862:2 · 1862:5). 현재값은 브랜드 볼드, 목표·단위는 보조 미디엄. */
+@Composable
+private fun DailyProgressText(progress: DailyProgress) {
+    val label = progress.homeLabel()
+    val colors = RuleUpTheme.colors
+    val typography = RuleUpTheme.typography
+    Text(
+        text =
+            buildAnnotatedString {
+                withStyle(typography.smallBold.toSpanStyle().copy(color = colors.brand)) {
+                    append(label.currentText)
+                }
+                withStyle(typography.smallMedium.toSpanStyle().copy(color = colors.textMuted)) {
+                    append(label.targetWithUnitText)
+                }
+            },
+        style = typography.smallMedium,
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        softWrap = false,
+    )
 }
 
 @Preview(showBackground = true, widthDp = 390)
